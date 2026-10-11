@@ -50,10 +50,7 @@ export interface ColumnReorderOperation extends OperationEnvelope {
 
 /** Every mutation that can be persisted or synchronized. */
 export type WorkspaceOperation =
-  | CellUpdateOperation
-  | RecordStatusMoveOperation
-  | ColumnResizeOperation
-  | ColumnReorderOperation;
+  CellUpdateOperation | RecordStatusMoveOperation | ColumnResizeOperation | ColumnReorderOperation;
 
 /** Remote operations reuse the same mutation grammar but are already reconciled. */
 export type RemoteWorkspaceOperation = {

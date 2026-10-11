@@ -64,7 +64,7 @@ See [Testing and CI](guides/testing-ci.md) for test boundaries, thresholds, CI s
 
 ## Quick Start
 
-Use Node 22.12 or newer. CI validates with Node 24.
+Use Node 24 (recommended) or Node 22.13+. CI validates with Node 24.
 
 ```bash
 npm ci
