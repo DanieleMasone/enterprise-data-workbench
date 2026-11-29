@@ -52,6 +52,7 @@ Operational guidance for future AI coding agents maintaining Enterprise Data Wor
 - Cover portfolio-shell behavior when adding visible showcase sections, theme controls or architecture/help panels.
 - Use Playwright for integrated browser behavior: production preview smoke, desktop/mobile layout, keyboard command palette, persisted theme, real tab switching, sync/conflict flows and stable public links.
 - Keep Playwright lean. Do not duplicate domain permutations already covered by Vitest.
+- Keep axe scans focused on representative rendered states. Fix legitimate violations and preserve keyboard and focus assertions.
 - Avoid E2E flakes: prefer role/label locators, deterministic seeded data, no external navigation, no fixed sleeps and no assertions that depend on animation timing.
 - Keep coverage thresholds meaningful; do not add snapshot-only tests to inflate coverage.
 
@@ -60,6 +61,8 @@ Operational guidance for future AI coding agents maintaining Enterprise Data Wor
 - `npm run ci` should remain the local validation equivalent of CI.
 - GitHub Actions must run install, Playwright browser install, formatting, typecheck, lint, coverage, build, docs and Playwright E2E.
 - Pages deployments must publish the Vite `dist/` artifact from CI and include `dist/guide/`, generated `dist/docs/` and generated `dist/coverage/`.
+- Run `npm run pages:reports` to verify and assemble the artifact, including the coverage badge source.
+- Keep dependency updates manual. Do not add Dependabot version updates or automated security update PRs, Renovate, or scheduled maintenance workflows. Read-only vulnerability alerts are allowed.
 - Keep the workflow simple: one validation/build job, one Pages deploy job, and deployment only from non-PR `main` runs.
 - Upload Playwright reports as short-retention CI artifacts on failure; keep `playwright-report/`, `test-results/` and traces out of git.
 - Check official GitHub action release notes before changing action majors. Avoid obsolete actions, deprecated actions and warning-heavy dependency choices.

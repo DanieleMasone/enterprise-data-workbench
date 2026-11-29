@@ -30,18 +30,18 @@ test('loads the portfolio shell and exposes stable project links', async ({ page
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Data-heavy workbench' })).toBeVisible();
   await expect(page.getByRole('tablist', { name: 'Workbench views' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'GitHub: Source repository' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'GitHub Source repository' })).toHaveAttribute(
     'href',
     'https://github.com/danielemasone/enterprise-data-workbench',
   );
   await expect(
-    page.getByRole('link', { name: 'User guide: Practical app walkthrough' }),
+    page.getByRole('link', { name: 'User guide Practical app walkthrough' }),
   ).toHaveAttribute('href', `${appPath}guide/`);
-  await expect(page.getByRole('link', { name: 'TypeDoc: Generated API docs' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'TypeDoc Generated API docs' })).toHaveAttribute(
     'href',
     `${appPath}docs/`,
   );
-  await expect(page.getByRole('link', { name: 'Coverage: Generated test report' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Coverage Generated test report' })).toHaveAttribute(
     'href',
     `${appPath}coverage/`,
   );
@@ -232,7 +232,7 @@ test('keeps the mobile shell usable without page-level horizontal overflow', asy
 
   await page.getByRole('button', { name: /Switch to (dark|light) mode/ }).click();
   await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', /dark|light/);
-  await expect(page.getByRole('link', { name: 'Coverage: Generated test report' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Coverage Generated test report' })).toBeVisible();
 
   await page.goto(`${appPath}guide/`);
   await expect(page.getByRole('link', { name: 'Workbench' })).toBeVisible();

@@ -1,6 +1,6 @@
 import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, GripVertical } from 'lucide-react';
 import { useMemo } from 'react';
 import {
   findField,
@@ -102,11 +102,13 @@ interface KanbanCardProps {
 }
 
 function KanbanCard({ record, allOptions, currentStatus, onMove }: KanbanCardProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: record.id,
-    data: { recordId: record.id },
-  });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
+    useDraggable({
+      id: record.id,
+      data: { recordId: record.id },
+    });
   const nextOption = allOptions.find((option) => option.value !== currentStatus);
+  const title = formatFieldValue(getCellValue(record, 'title'));
   const style = {
     transform: CSS.Translate.toString(transform),
   };
@@ -116,10 +118,21 @@ function KanbanCard({ record, allOptions, currentStatus, onMove }: KanbanCardPro
       ref={setNodeRef}
       className={`kanban-card ${isDragging ? 'is-dragging' : ''}`}
       style={style}
-      {...listeners}
-      {...attributes}
     >
-      <h3>{formatFieldValue(getCellValue(record, 'title'))}</h3>
+      <div className="kanban-card-heading">
+        <h3>{title}</h3>
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          className="inline-action kanban-drag-handle"
+          aria-label={`Drag ${title}`}
+          title="Drag card"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical size={16} aria-hidden="true" />
+        </button>
+      </div>
       <dl>
         <div>
           <dt>Owner</dt>
@@ -134,9 +147,8 @@ function KanbanCard({ record, allOptions, currentStatus, onMove }: KanbanCardPro
         <button
           type="button"
           className="inline-action"
-          onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onMove(record.id, nextOption.value)}
-          aria-label={`Move ${formatFieldValue(getCellValue(record, 'title'))} to ${nextOption.label}`}
+          aria-label={`Move ${title} to ${nextOption.label}`}
         >
           <ArrowRight size={14} aria-hidden="true" />
           {nextOption.label}

@@ -134,8 +134,8 @@ export function GuideContent() {
         summary="Kanban groups the shared records by status and writes moves through the same command layer."
       >
         <ul>
-          <li>Drag a card into another status column.</li>
-          <li>Use the labeled card action when dragging is inconvenient or unavailable.</li>
+          <li>Use the card's drag handle to move it into another status column.</li>
+          <li>Choose the labeled Move action as an alternative to dragging.</li>
           <li>Read title, owner and due date directly from each card.</li>
           <li>Return to Table to inspect the updated status and pending operation.</li>
         </ul>

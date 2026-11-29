@@ -452,12 +452,10 @@ export function ResourceLinkGrid() {
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noreferrer' : undefined}
-            aria-label={`${label}: ${description}`}
           >
             <Icon size={18} aria-hidden="true" />
             <span>
-              <strong>{label}</strong>
-              <small>{description}</small>
+              <strong>{label}</strong> <small>{description}</small>
             </span>
             <LinkIcon size={15} aria-hidden="true" />
           </a>

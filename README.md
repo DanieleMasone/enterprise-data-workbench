@@ -58,7 +58,7 @@ The full runtime model, domain terminology and extension rules are documented in
 
 ## Testing And Delivery
 
-Vitest and Testing Library cover domain, state and component behavior. Playwright validates production-preview flows in desktop and mobile Chromium. On `main`, GitHub Actions builds the Vite app, generates TypeDoc and coverage, attaches both reports to `dist/`, and deploys that single artifact to GitHub Pages.
+Vitest and Testing Library cover domain, state and component behavior. Playwright validates production-preview flows in desktop and mobile Chromium, with targeted axe accessibility scans. On `main`, GitHub Actions verifies and deploys the assembled Vite app, User Guide, TypeDoc and coverage artifact to GitHub Pages.
 
 See [Testing and CI](guides/testing-ci.md) for test boundaries, thresholds, CI steps and report publishing.
 
@@ -88,7 +88,7 @@ npm run ci
 | `npm run test:coverage` | Run Vitest and generate coverage reports            |
 | `npm run test:e2e`      | Build/preview the production app and run Playwright |
 | `npm run docs`          | Generate TypeDoc into ignored `docs/` output        |
-| `npm run pages:reports` | Copy TypeDoc and coverage into the Pages artifact   |
+| `npm run pages:reports` | Verify and assemble the Pages artifact              |
 | `npm run ci`            | Run the complete local quality-gate sequence        |
 
 ## Technical Trade-Offs

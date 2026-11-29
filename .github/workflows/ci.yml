@@ -18,9 +18,13 @@ jobs:
   build:
     name: Build and validate
     runs-on: ubuntu-latest
+    env:
+      VITE_BASE_PATH: /enterprise-data-workbench/
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -48,8 +52,6 @@ jobs:
 
       - name: Build app and user guide
         run: npm run build
-        env:
-          VITE_BASE_PATH: /enterprise-data-workbench/
 
       - name: Generate API documentation
         run: npm run docs
@@ -58,7 +60,6 @@ jobs:
         run: npm run test:e2e
         env:
           PLAYWRIGHT_WEB_SERVER_COMMAND: npm run preview -- --host 127.0.0.1 --port 4173
-          VITE_BASE_PATH: /enterprise-data-workbench/
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -69,8 +70,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Attach generated reports to Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Verify and assemble Pages artifact
         run: npm run pages:reports
 
       - name: Configure GitHub Pages

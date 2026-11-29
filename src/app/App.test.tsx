@@ -38,20 +38,20 @@ describe('workspace application shell', () => {
     expect(screen.getByRole('heading', { name: /runtime architecture/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /keyboard shortcuts/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /data-heavy workbench/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /github: source repository/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /github source repository/i })).toHaveAttribute(
       'href',
       'https://github.com/danielemasone/enterprise-data-workbench',
     );
     const userGuideLink = screen.getByRole('link', {
-      name: /user guide: practical app walkthrough/i,
+      name: /user guide practical app walkthrough/i,
     });
     expect(userGuideLink).toHaveAttribute('href', '/guide/');
     expect(userGuideLink).not.toHaveAttribute('target');
-    expect(screen.getByRole('link', { name: /typedoc: generated api docs/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /typedoc generated api docs/i })).toHaveAttribute(
       'href',
       '/docs/',
     );
-    expect(screen.getByRole('link', { name: /coverage: generated test report/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /coverage generated test report/i })).toHaveAttribute(
       'href',
       '/coverage/',
     );

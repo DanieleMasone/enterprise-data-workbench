@@ -19,8 +19,8 @@ export function PresenceLayer() {
       </div>
       <div className="presence-cursors" aria-label="Live cursors">
         {presence.map((user) => (
-          <div key={user.id} className="presence-cursor" style={{ color: user.color }}>
-            <MousePointer2 size={15} aria-hidden="true" />
+          <div key={user.id} className="presence-cursor">
+            <MousePointer2 size={15} aria-hidden="true" style={{ color: user.color }} />
             <span>
               {user.name}: {user.cursor.recordId} / {user.cursor.fieldId}
             </span>

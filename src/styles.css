@@ -20,8 +20,8 @@
   --text-muted: #64748b;
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
-  --success: #0f8f63;
-  --warning: #b7791f;
+  --success: #08734e;
+  --warning: #8a5716;
   --danger: #c2410c;
   --info: #0f6e9f;
   --shadow: 0 16px 40px rgb(15 23 42 / 12%);
@@ -886,6 +886,15 @@ button:disabled {
   color: var(--danger);
 }
 
+.app-shell[data-theme='dark'] .value-pill {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.app-shell[data-theme='dark'] .value-pill-neutral {
+  color: var(--text);
+}
+
 .kanban-board {
   display: grid;
   grid-template-columns: repeat(4, minmax(230px, 1fr));
@@ -921,6 +930,22 @@ button:disabled {
   background: var(--surface);
   padding: 12px;
   box-shadow: 0 1px 2px rgb(15 23 42 / 7%);
+}
+
+.kanban-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inline-action.kanban-drag-handle {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
 }
 
 .kanban-card.is-dragging {

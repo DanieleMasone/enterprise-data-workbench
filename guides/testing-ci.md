@@ -57,6 +57,7 @@ Playwright covers behavior that jsdom cannot validate reliably:
 - Real inline edit, operation log, sync and conflict flows.
 - Command-palette keyboard interaction and focus.
 - Public resource link targets and mobile horizontal overflow.
+- Axe checks for supported WCAG 2.0 and 2.1 A/AA rules on the light table, dark kanban, open command palette and dark User Guide in desktop Chromium. These supplement keyboard and focus tests and do not establish WCAG conformance.
 
 Keep E2E tests focused on user-visible integration. Domain permutations, error branches and pure projection logic belong in Vitest.
 
@@ -125,6 +126,7 @@ Pull requests run:
 5. The Vite production build, including the `/guide/` entry.
 6. TypeDoc generation.
 7. Playwright against the already-built Vite preview.
+8. Pages artifact verification and assembly.
 
 Pull requests do not configure, upload or deploy GitHub Pages.
 
@@ -132,12 +134,13 @@ Pull requests do not configure, upload or deploy GitHub Pages.
 
 Pushes and manual dispatches on `main` run the same quality gates, then:
 
-1. `npm run pages:reports` copies `coverage/` to `dist/coverage/` and `docs/` to `dist/docs/`.
-2. `actions/configure-pages` configures the Pages context.
-3. `actions/upload-pages-artifact` uploads only `dist/`.
-4. The dependent deploy job uses `actions/deploy-pages` with `pages: write` and `id-token: write`.
+1. `actions/configure-pages` configures the Pages context.
+2. `actions/upload-pages-artifact` uploads only `dist/`.
+3. The dependent deploy job uses `actions/deploy-pages` with `pages: write` and `id-token: write`.
 
 Concurrency cancels an older run for the same workflow/ref so stale Pages builds do not overlap.
+
+The validation job has read-only repository access and checkout does not persist credentials. Dependency changes and advisory review remain manual. Run `npm audit` for the full dependency tree and `npm audit --omit=dev` to distinguish shipped dependency exposure. Advisory changes do not independently block Pages deployments.
 
 ## Published Artifact Layout
 
@@ -151,6 +154,8 @@ dist/
 ```
 
 The app and both reports are one Pages artifact. No generated `dist/`, `docs/` or `coverage/` output is committed.
+
+`npm run pages:reports` checks both Vite entry points, their JavaScript and stylesheet references under the configured base, the TypeDoc and coverage entry points, and the numeric `total.lines.pct` consumed by the README badge. It then copies the full report directories into `dist/`. Playwright separately exercises the application and guide in the browser and verifies link targets.
 
 Stable published URLs:
 
