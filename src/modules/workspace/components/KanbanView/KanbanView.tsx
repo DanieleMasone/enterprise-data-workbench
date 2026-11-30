@@ -1,4 +1,10 @@
-import { DndContext, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
+import {
+  DndContext,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  type DragEndEvent,
+} from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowRight, GripVertical } from 'lucide-react';
 import { useMemo } from 'react';
@@ -11,6 +17,12 @@ import {
 } from '../../domain';
 import type { FieldOption, WorkbenchRecord } from '../../model';
 import { useWorkspaceSelector } from '../../state';
+import { KanbanKeyboardSensor } from './KanbanKeyboardSensor';
+
+const kanbanSensors = [
+  { sensor: PointerSensor, options: {} },
+  { sensor: KanbanKeyboardSensor, options: {} },
+];
 
 /** Kanban projection of the shared record model with domain-level status movement. */
 export function KanbanView() {
@@ -39,7 +51,7 @@ export function KanbanView() {
 
   return (
     <section className="workspace-view" aria-label="Kanban view">
-      <DndContext onDragEnd={handleDragEnd}>
+      <DndContext sensors={kanbanSensors} onDragEnd={handleDragEnd}>
         <div className="kanban-board">
           {statusField.options.map((option) => (
             <KanbanColumn

@@ -40,6 +40,26 @@ test('checks workspace and guide accessibility in representative states', async 
   await expect(dragHandle).not.toHaveAttribute('aria-pressed', 'true');
   await expect(dragHandle).toBeFocused();
 
+  await test.step('cancels a keyboard drag before the next browser task', async () => {
+    const pressedBeforeEscape = await dragHandle.evaluate(async (handle) => {
+      const dispatchKey = (target: EventTarget, key: string, code = key) =>
+        target.dispatchEvent(
+          new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }),
+        );
+
+      dispatchKey(handle, ' ', 'Space');
+      // Let React commit the drag state without yielding to the sensor's registration timer.
+      await Promise.resolve();
+      const pressed = handle.getAttribute('aria-pressed');
+      handle.blur();
+      dispatchKey(document.activeElement ?? document.body, 'Escape');
+      return pressed;
+    });
+    expect(pressedBeforeEscape).toBe('true');
+    await expect(dragHandle).not.toHaveAttribute('aria-pressed', 'true');
+    await expect(dragHandle).toBeFocused();
+  });
+
   await page.getByRole('button', { name: 'Open command palette' }).click();
   await expect(page.getByRole('textbox', { name: 'Search commands' })).toBeFocused();
   await expectNoViolations(page);

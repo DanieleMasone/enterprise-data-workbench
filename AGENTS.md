@@ -63,6 +63,7 @@ Operational guidance for future AI coding agents maintaining Enterprise Data Wor
 - Pages deployments must publish the Vite `dist/` artifact from CI and include `dist/guide/`, generated `dist/docs/` and generated `dist/coverage/`.
 - Run `npm run pages:reports` to verify and assemble the artifact, including the coverage badge source.
 - Keep dependency updates manual. Do not add Dependabot version updates or automated security update PRs, Renovate, or scheduled maintenance workflows. Read-only vulnerability alerts are allowed.
+- When reviewing an `@dnd-kit/core` upgrade, inspect the upstream keyboard sensor against `KanbanKeyboardSensor.ts`. Check whether the workaround can be removed, and run the focused accessibility regression without retries.
 - Keep the workflow simple: one validation/build job, one Pages deploy job, and deployment only from non-PR `main` runs.
 - Upload Playwright reports as short-retention CI artifacts on failure; keep `playwright-report/`, `test-results/` and traces out of git.
 - Check official GitHub action release notes before changing action majors. Avoid obsolete actions, deprecated actions and warning-heavy dependency choices.
