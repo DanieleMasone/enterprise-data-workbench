@@ -159,7 +159,15 @@ Pushes and manual dispatches on `main` run the same quality gates, then:
 
 Concurrency cancels an older run for the same workflow/ref so stale Pages builds do not overlap.
 
-The validation job has read-only repository access and checkout does not persist credentials. Dependency changes and advisory review remain manual. Run `npm audit` for the full dependency tree and `npm audit --omit=dev` to distinguish shipped dependency exposure. Advisory changes do not independently block Pages deployments.
+The validation job has read-only repository access and checkout does not persist credentials.
+
+## Code Scanning and Dependency Advisories
+
+`.github/workflows/codeql.yml` uses CodeQL advanced setup on pushes to `main`, pull requests targeting `main`, and manual dispatch. Two parallel jobs scan `javascript-typescript` and `actions` with the default security query suites. Both use build mode `none`, so they analyze the checkout without installing npm dependencies or running the application build or tests.
+
+Each analysis job reads repository contents and writes code-scanning results. It uses the pull request event for PR analysis and checks out with credential persistence disabled. Review results in GitHub Code scanning. The first hosted run should publish a result for each language. Manual dispatch is available once the workflow is on the default branch. If CodeQL default setup is active in repository settings, switch it to advanced setup before relying on this workflow. See [GitHub's advanced setup instructions](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning).
+
+CodeQL examines source code and workflow definitions. `npm audit` checks the locked npm dependency tree for published advisories. Use `npm audit --omit=dev` to check the production dependency tree. Maintainers review advisories and apply dependency updates manually. Both activities are separate from the Pages deployment workflow.
 
 ## Published Artifact Layout
 
