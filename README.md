@@ -62,6 +62,8 @@ Vitest and Testing Library cover domain, state and component behavior. Playwrigh
 
 See [Testing and CI](guides/testing-ci.md) for test boundaries, thresholds, CI steps and report publishing.
 
+CodeQL scans JavaScript, TypeScript and GitHub Actions workflows for security issues. Maintainers use `npm audit` to review known advisories in the locked npm dependency tree. See [Code Scanning and Dependency Advisories](guides/testing-ci.md#code-scanning-and-dependency-advisories).
+
 ## Quick Start
 
 Use Node 24 (recommended) or Node 22.13+. CI validates with Node 24.
