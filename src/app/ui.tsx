@@ -21,13 +21,13 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useCallback, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { WorkspaceViewMode } from '../modules/workspace';
 
-const githubRepositoryUrl = 'https://github.com/danielemasone/enterprise-data-workbench';
-const pagesBasePath = import.meta.env.BASE_URL;
+import { projectLinks } from './projectLinks';
 
-const viewTabs = [
+/** Stable identities for the workspace tabs and their panels. */
+export const viewTabs = [
   { id: 'table', label: 'Table', icon: Table2 },
   { id: 'kanban', label: 'Kanban', icon: Columns3 },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
@@ -71,35 +71,35 @@ const resourceLinks = [
   {
     label: 'GitHub',
     description: 'Source repository',
-    href: githubRepositoryUrl,
+    href: projectLinks.repository,
     icon: GitBranch,
     external: true,
   },
   {
     label: 'README',
     description: 'Portfolio overview',
-    href: `${githubRepositoryUrl}#readme`,
+    href: `${projectLinks.repository}#readme`,
     icon: BookOpen,
     external: true,
   },
   {
     label: 'User guide',
     description: 'Practical app walkthrough',
-    href: `${pagesBasePath}guide/`,
+    href: projectLinks.guide,
     icon: BookMarked,
     external: false,
   },
   {
     label: 'TypeDoc',
     description: 'Generated API docs',
-    href: `${pagesBasePath}docs/`,
+    href: projectLinks.docs,
     icon: FileText,
     external: false,
   },
   {
     label: 'Coverage',
     description: 'Generated test report',
-    href: `${pagesBasePath}coverage/`,
+    href: projectLinks.coverage,
     icon: Activity,
     external: false,
   },
@@ -109,7 +109,8 @@ const shortcuts = [
   ['Arrow keys', 'Move selected grid cell'],
   ['Enter', 'Edit or commit selected cell'],
   ['Escape', 'Cancel editing or close palette'],
-  ['Tab', 'Move horizontally in the grid'],
+  ['Tab / Shift+Tab', 'Enter or leave the grid'],
+  ['F2', 'Open grid header controls or edit a cell'],
   ['Ctrl/Cmd K', 'Open command palette'],
   ['Ctrl/Cmd S', 'Flush pending sync operations'],
 ] as const;
@@ -162,7 +163,6 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
       className="theme-toggle"
       onClick={onToggle}
       aria-label={`Switch to ${nextTheme} mode`}
-      aria-pressed={theme === 'dark'}
       title={`Switch to ${nextTheme} mode`}
     >
       {theme === 'light' ? (
@@ -176,6 +176,7 @@ export function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
 
 interface SectionHeaderProps {
   readonly id: string;
+  readonly focusTarget?: boolean;
   readonly eyebrow?: string;
   readonly icon: LucideIcon;
   readonly title: string;
@@ -186,6 +187,7 @@ interface SectionHeaderProps {
 /** Standard section heading used by portfolio and workbench panels. */
 export function SectionHeader({
   id,
+  focusTarget,
   eyebrow,
   icon: Icon,
   title,
@@ -200,7 +202,9 @@ export function SectionHeader({
         </span>
         <div>
           {eyebrow ? <span className="section-eyebrow">{eyebrow}</span> : null}
-          <h2 id={id}>{title}</h2>
+          <h2 id={id} tabIndex={focusTarget ? -1 : undefined}>
+            {title}
+          </h2>
           <p>{description}</p>
         </div>
       </div>
@@ -219,46 +223,28 @@ export function ViewTabs({ activeView, onChange }: ViewTabsProps) {
   const refs = useRef<Partial<Record<WorkspaceViewMode, HTMLButtonElement>>>({});
   const activeIndex = viewTabs.findIndex((tab) => tab.id === activeView);
 
-  const focusTab = useCallback((view: WorkspaceViewMode) => {
-    window.setTimeout(() => refs.current[view]?.focus(), 0);
-  }, []);
-
-  const activateView = useCallback(
-    (view: WorkspaceViewMode, focus = false) => {
-      onChange(view);
-      if (focus) {
-        focusTab(view);
-      }
-    },
-    [focusTab, onChange],
-  );
-
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const keyOffsets: Partial<Record<string, number>> = {
-      ArrowLeft: -1,
-      ArrowUp: -1,
-      ArrowRight: 1,
-      ArrowDown: 1,
-    };
-    const offset = keyOffsets[event.key];
-
-    if (offset) {
-      event.preventDefault();
-      const nextIndex = (activeIndex + offset + viewTabs.length) % viewTabs.length;
-      activateView(viewTabs[nextIndex].id, true);
-      return;
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextIndex = (activeIndex - 1 + viewTabs.length) % viewTabs.length;
+        break;
+      case 'ArrowRight':
+        nextIndex = (activeIndex + 1) % viewTabs.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = viewTabs.length - 1;
+        break;
+      default:
+        return;
     }
-
-    if (event.key === 'Home') {
-      event.preventDefault();
-      activateView(viewTabs[0].id, true);
-      return;
-    }
-
-    if (event.key === 'End') {
-      event.preventDefault();
-      activateView(viewTabs[viewTabs.length - 1].id, true);
-    }
+    const nextView = viewTabs[nextIndex].id;
+    event.preventDefault();
+    onChange(nextView);
+    refs.current[nextView]?.focus();
   };
 
   return (
@@ -278,7 +264,7 @@ export function ViewTabs({ activeView, onChange }: ViewTabsProps) {
           type="button"
           role="tab"
           className={activeView === id ? 'is-active' : ''}
-          onClick={() => activateView(id)}
+          onClick={() => onChange(id)}
           aria-selected={activeView === id}
           aria-controls={`workspace-panel-${id}`}
           tabIndex={activeView === id ? 0 : -1}

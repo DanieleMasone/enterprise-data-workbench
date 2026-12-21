@@ -22,7 +22,7 @@ describe('workspace components', () => {
     );
 
     await user.dblClick(screen.getByTestId('grid-cell-rec-revenue-dashboard-owner'));
-    const editor = screen.getByLabelText('Edit cell');
+    const editor = screen.getByRole('textbox', { name: /edit .* for /i });
     fireEvent.change(editor, { target: { value: 'Alex' } });
     fireEvent.keyDown(editor, { key: 'Enter' });
 
@@ -48,7 +48,7 @@ describe('workspace components', () => {
     );
 
     await user.dblClick(screen.getByTestId('grid-cell-rec-pricing-rules-title'));
-    const editor = screen.getByLabelText('Edit cell');
+    const editor = screen.getByRole('textbox', { name: /edit .* for /i });
     fireEvent.change(editor, { target: { value: 'Temporary title' } });
     fireEvent.keyDown(editor, { key: 'Escape' });
 
@@ -68,12 +68,14 @@ describe('workspace components', () => {
       </WorkspaceStoreProvider>,
     );
 
-    expect(
-      screen.getByRole('button', { name: /initiative is already the first column/i }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /estimate is already the last column/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /move initiative left/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: /move estimate right/i })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
 
     screen.getByTestId('grid-cell-rec-analytics-migration-title').focus();
     await user.keyboard('{ArrowRight}{ArrowDown}');
@@ -82,8 +84,7 @@ describe('workspace components', () => {
     await user.click(estimateSortButton);
 
     const initialTitleWidth = store.getState().fields.find((field) => field.id === 'title')?.width;
-    screen.getByRole('button', { name: /resize initiative with arrow keys/i }).focus();
-    await user.keyboard('{ArrowRight}');
+    await user.click(screen.getByRole('button', { name: /widen initiative/i }));
     await user.click(screen.getByRole('button', { name: /move initiative right/i }));
 
     expect(store.getState().selection.selectedCell).toEqual({
@@ -110,9 +111,11 @@ describe('workspace components', () => {
       </WorkspaceStoreProvider>,
     );
 
-    await user.click(
-      screen.getByRole('button', { name: /move regulatory export workflow to delivery/i }),
-    );
+    const destination = screen.getByRole('combobox', {
+      name: /destination for regulatory export/i,
+    });
+    await user.selectOptions(destination, 'Delivery');
+    await user.click(screen.getByRole('button', { name: /^move regulatory export workflow$/i }));
 
     expect(
       store.getState().records.find((record) => record.id === 'rec-compliance-export')?.cells
@@ -124,12 +127,13 @@ describe('workspace components', () => {
     const user = userEvent.setup();
     const { store } = createTestWorkspaceStore();
     await store.getState().hydrate();
+    const triggerFallback = () => screen.getByRole('button', { name: 'Palette trigger' }).focus();
 
     render(
       <>
         <button type="button">Palette trigger</button>
         <WorkspaceStoreProvider store={store}>
-          <CommandPalette />
+          <CommandPalette restoreFallback={triggerFallback} />
         </WorkspaceStoreProvider>
       </>,
     );
@@ -141,9 +145,7 @@ describe('workspace components', () => {
     const search = screen.getByLabelText('Search commands');
     await waitFor(() => expect(search).toHaveFocus());
     await user.keyboard('{Shift>}{Tab}{/Shift}');
-    expect(
-      screen.getByRole('option', { name: 'Simulate conflict on selected cell' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     await user.keyboard('{Tab}');
     expect(search).toHaveFocus();
     await user.type(search, 'calendar{Enter}');

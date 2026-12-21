@@ -1,4 +1,5 @@
 import { Check, RefreshCw, RotateCcw, ServerCog, TriangleAlert } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import { formatFieldValue } from '../../domain';
 import { useWorkspaceSelector } from '../../state';
 
@@ -9,16 +10,36 @@ export function SyncInspector() {
   const conflicts = useWorkspaceSelector((store) => store.conflicts);
   const flushSync = useWorkspaceSelector((store) => store.flushSync);
   const resolveConflict = useWorkspaceSelector((store) => store.resolveConflict);
-  const selectedCell = useWorkspaceSelector((store) => store.selection.selectedCell);
-  const simulateRemoteConflict = useWorkspaceSelector((store) => store.simulateRemoteConflict);
+  const simulateSelectedCellConflict = useWorkspaceSelector(
+    (store) => store.simulateSelectedCellConflict,
+  );
   const pendingOperations = operationLog.filter((operation) => operation.status === 'pending');
   const recentOperations = operationLog.slice(-6).reverse();
   const openConflicts = conflicts.filter((conflict) => conflict.status === 'open');
+  const canSync = sync.mode !== 'syncing' && sync.pendingCount > 0;
+  const conflictTrigger = useRef<HTMLButtonElement>(null);
+  const resolvingConflict = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (
+      resolvingConflict.current &&
+      !conflicts.some(
+        (conflict) => conflict.id === resolvingConflict.current && conflict.status === 'open',
+      )
+    ) {
+      resolvingConflict.current = null;
+      conflictTrigger.current?.focus();
+    }
+  }, [conflicts]);
+
+  const chooseResolution = (id: string, choice: 'local' | 'remote') => {
+    resolvingConflict.current = id;
+    void resolveConflict(id, choice);
+  };
 
   return (
     <aside className="sync-inspector" aria-label="Sync inspector">
       <p className="sr-only" aria-live="polite">
-        Sync status is {sync.mode}. {pendingOperations.length} pending operations and{' '}
+        Sync status is {sync.mode}. {sync.pendingCount} pending operations and{' '}
         {openConflicts.length} open conflicts.
       </p>
       <header>
@@ -32,7 +53,7 @@ export function SyncInspector() {
       <div className="sync-metrics">
         <div>
           <span>Pending</span>
-          <strong>{pendingOperations.length}</strong>
+          <strong>{sync.pendingCount}</strong>
         </div>
         <div>
           <span>Conflicts</span>
@@ -45,9 +66,9 @@ export function SyncInspector() {
           type="button"
           className="primary-action"
           onClick={() => {
-            void flushSync();
+            if (canSync) void flushSync();
           }}
-          disabled={sync.mode === 'syncing' || pendingOperations.length === 0}
+          aria-disabled={!canSync}
         >
           <RefreshCw size={15} aria-hidden="true" />
           Sync
@@ -55,24 +76,23 @@ export function SyncInspector() {
         <button
           type="button"
           className="secondary-action"
-          onClick={() =>
-            simulateRemoteConflict(
-              selectedCell.recordId,
-              selectedCell.fieldId,
-              'Remote collaborator value',
-            )
-          }
+          ref={conflictTrigger}
+          onClick={simulateSelectedCellConflict}
         >
           <TriangleAlert size={15} aria-hidden="true" />
           Conflict
         </button>
       </div>
 
-      {sync.error ? <p className="sync-error">{sync.error}</p> : null}
+      {sync.error ? (
+        <p className="sync-error" role="alert">
+          {sync.error}
+        </p>
+      ) : null}
 
       <section className="inspector-section" aria-label="Pending operations">
         <h3>Pending operations</h3>
-        {pendingOperations.length === 0 ? <p className="muted">No pending operations</p> : null}
+        {sync.pendingCount === 0 ? <p className="muted">No pending operations</p> : null}
         <ol className="operation-list">
           {pendingOperations.slice(-5).map((operation) => (
             <li key={operation.id}>
@@ -114,21 +134,11 @@ export function SyncInspector() {
                 </div>
               </dl>
               <div className="conflict-actions">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void resolveConflict(conflict.id, 'local');
-                  }}
-                >
+                <button type="button" onClick={() => chooseResolution(conflict.id, 'local')}>
                   <Check size={14} aria-hidden="true" />
                   Local
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void resolveConflict(conflict.id, 'remote');
-                  }}
-                >
+                <button type="button" onClick={() => chooseResolution(conflict.id, 'remote')}>
                   <RotateCcw size={14} aria-hidden="true" />
                   Remote
                 </button>

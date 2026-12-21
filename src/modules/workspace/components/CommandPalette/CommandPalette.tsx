@@ -1,201 +1,237 @@
 import { Search } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { WorkspaceCommand } from '../../model';
 import { useWorkspaceSelector } from '../../state';
 
-/** Keyboard-first command palette for view switching, sync, and demo reconciliation actions. */
-export function CommandPalette() {
-  const open = useWorkspaceSelector((store) => store.commandPaletteOpen);
-  const selection = useWorkspaceSelector((store) => store.selection);
-  const setOpen = useWorkspaceSelector((store) => store.setCommandPaletteOpen);
-  const setActiveView = useWorkspaceSelector((store) => store.setActiveView);
-  const flushSync = useWorkspaceSelector((store) => store.flushSync);
-  const simulateRemoteConflict = useWorkspaceSelector((store) => store.simulateRemoteConflict);
-  const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const dialogRef = useRef<HTMLElement | null>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+interface CommandPaletteProps {
+  readonly restoreFallback: () => void;
+}
 
-  const commands = useMemo<WorkspaceCommand[]>(
-    () => [
-      {
-        id: 'view-table',
-        label: 'Open table view',
-        keywords: ['grid', 'records', 'spreadsheet'],
-        execute: () => setActiveView('table'),
-      },
-      {
-        id: 'view-kanban',
-        label: 'Open kanban view',
-        keywords: ['board', 'status', 'drag'],
-        execute: () => setActiveView('kanban'),
-      },
-      {
-        id: 'view-calendar',
-        label: 'Open calendar view',
-        keywords: ['date', 'schedule', 'due'],
-        execute: () => setActiveView('calendar'),
-      },
-      {
-        id: 'sync-now',
-        label: 'Sync pending operations',
-        keywords: ['save', 'reconcile', 'server'],
-        execute: flushSync,
-      },
-      {
-        id: 'simulate-conflict',
-        label: 'Simulate conflict on selected cell',
-        keywords: ['remote', 'presence', 'collision'],
-        execute: () =>
-          simulateRemoteConflict(
-            selection.selectedCell.recordId,
-            selection.selectedCell.fieldId,
-            'Remote collaborator value',
-          ),
-      },
-    ],
-    [flushSync, selection.selectedCell, setActiveView, simulateRemoteConflict],
+function isBackdrop(target: EventTarget, dialog: HTMLDialogElement, x: number, y: number): boolean {
+  const bounds = dialog.getBoundingClientRect();
+  return (
+    target === dialog &&
+    (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom)
   );
+}
 
-  const visibleCommands = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (!normalizedQuery) {
-      return commands;
+/** Modal command search with input focus and listbox options announced through aria-activedescendant. */
+export function CommandPalette({ restoreFallback }: CommandPaletteProps) {
+  const open = useWorkspaceSelector((store) => store.commandPaletteOpen);
+  const setOpen = useWorkspaceSelector((store) => store.setCommandPaletteOpen);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
+
+  const previousFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && dialog) {
+      previousFocus.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+      dialog.querySelector('input')?.focus();
+      return () => dialog.close();
     }
 
-    return commands.filter((command) =>
-      [command.label, ...command.keywords].some((value) =>
-        value.toLowerCase().includes(normalizedQuery),
-      ),
-    );
-  }, [commands, query]);
-
-  useEffect(() => {
-    if (!open) {
-      return undefined;
+    const previous = previousFocus.current;
+    previousFocus.current = null;
+    if (
+      previous?.isConnected &&
+      previous !== document.body &&
+      !previous.closest('[hidden]') &&
+      !previous.matches('[role="tab"][aria-selected="false"]')
+    ) {
+      previous.focus();
+      if (document.activeElement === previous) {
+        return;
+      }
     }
+    if (previous) {
+      restoreFallback();
+    }
+  }, [open, restoreFallback]);
 
-    previouslyFocusedRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const timeoutId = window.setTimeout(() => {
-      setQuery('');
-      setActiveIndex(0);
-      inputRef.current?.focus();
-    }, 0);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-      previouslyFocusedRef.current?.focus();
-      previouslyFocusedRef.current = null;
-    };
-  }, [open]);
-
-  if (!open) {
-    return null;
-  }
-
-  const executeCommand = (command: WorkspaceCommand): void => {
-    void command.execute();
+  const close = () => {
+    pressedBackdrop.current = false;
     setOpen(false);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, visibleCommands.length - 1));
+  const handleTab = (event: KeyboardEvent<HTMLDialogElement>): void => {
+    if (event.key !== 'Tab') {
       return;
     }
-
-    if (event.key === 'ArrowUp') {
+    const first = event.currentTarget.querySelector('input');
+    const last = event.currentTarget.querySelector('button');
+    if (event.shiftKey && event.target === first) {
       event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
-      return;
-    }
-
-    if (event.key === 'Enter') {
+      last?.focus();
+    } else if (!event.shiftKey && event.target === last) {
       event.preventDefault();
-      const command = visibleCommands[activeIndex];
-      if (command) {
-        executeCommand(command);
-      }
-    }
-  };
-
-  const handleDialogKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      setOpen(false);
-      return;
-    }
-
-    if (event.key !== 'Tab' || !dialogRef.current) {
-      return;
-    }
-
-    const focusableElements = [...dialogRef.current.querySelectorAll<HTMLElement>('input, button')];
-    const firstElement = focusableElements[0];
-    const lastElement = focusableElements.at(-1);
-    if (!firstElement || !lastElement) {
-      return;
-    }
-
-    if (event.shiftKey && document.activeElement === firstElement) {
-      event.preventDefault();
-      lastElement.focus();
-    } else if (!event.shiftKey && document.activeElement === lastElement) {
-      event.preventDefault();
-      firstElement.focus();
+      first?.focus();
     }
   };
 
   return (
-    <div
-      className="command-palette-backdrop"
-      role="presentation"
-      onMouseDown={() => setOpen(false)}
+    <dialog
+      ref={dialogRef}
+      id="workspace-command-palette"
+      className="command-palette"
+      aria-label="Command palette"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onKeyDown={handleTab}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = isBackdrop(
+          event.target,
+          event.currentTarget,
+          event.clientX,
+          event.clientY,
+        );
+      }}
+      onPointerCancel={() => {
+        pressedBackdrop.current = false;
+      }}
+      onClick={(event) => {
+        if (
+          pressedBackdrop.current &&
+          isBackdrop(event.target, event.currentTarget, event.clientX, event.clientY)
+        )
+          close();
+        pressedBackdrop.current = false;
+      }}
     >
-      <section
-        ref={dialogRef}
-        id="workspace-command-palette"
-        className="command-palette"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
-        onKeyDown={handleDialogKeyDown}
-        onMouseDown={(event) => event.stopPropagation()}
+      {open ? <CommandSearch close={close} /> : null}
+    </dialog>
+  );
+}
+
+function CommandSearch({ close }: { readonly close: () => void }) {
+  const setActiveView = useWorkspaceSelector((store) => store.setActiveView);
+  const flushSync = useWorkspaceSelector((store) => store.flushSync);
+  const simulateSelectedCellConflict = useWorkspaceSelector(
+    (store) => store.simulateSelectedCellConflict,
+  );
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const commands: WorkspaceCommand[] = [
+    {
+      id: 'view-table',
+      label: 'Open table view',
+      keywords: ['grid', 'records', 'spreadsheet'],
+      execute: () => setActiveView('table'),
+    },
+    {
+      id: 'view-kanban',
+      label: 'Open kanban view',
+      keywords: ['board', 'status', 'drag'],
+      execute: () => setActiveView('kanban'),
+    },
+    {
+      id: 'view-calendar',
+      label: 'Open calendar view',
+      keywords: ['date', 'schedule', 'due'],
+      execute: () => setActiveView('calendar'),
+    },
+    {
+      id: 'sync-now',
+      label: 'Sync pending operations',
+      keywords: ['save', 'reconcile', 'server'],
+      execute: flushSync,
+    },
+    {
+      id: 'simulate-conflict',
+      label: 'Simulate conflict on selected cell',
+      keywords: ['remote', 'presence', 'collision'],
+      execute: simulateSelectedCellConflict,
+    },
+  ];
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleCommands = commands.filter((command) =>
+    [command.label, ...command.keywords].some((value) =>
+      value.toLowerCase().includes(normalizedQuery),
+    ),
+  );
+  const activeCommand = visibleCommands[activeIndex];
+  const optionId = (id: string) => `workspace-command-${id}`;
+
+  const activeOptionId = activeCommand ? optionId(activeCommand.id) : undefined;
+  useEffect(() => {
+    if (activeOptionId) {
+      document.getElementById(activeOptionId)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeOptionId]);
+
+  const executeCommand = (command: WorkspaceCommand): void => {
+    void command.execute();
+    close();
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.nativeEvent.isComposing || !activeCommand) {
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      setActiveIndex((index) =>
+        Math.max(0, Math.min(visibleCommands.length - 1, index + direction)),
+      );
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      executeCommand(activeCommand);
+    }
+  };
+
+  return (
+    <>
+      <div className="command-palette-search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          role="combobox"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveIndex(0);
+          }}
+          onKeyDown={handleSearchKeyDown}
+          aria-label="Search commands"
+          aria-autocomplete="list"
+          aria-expanded={visibleCommands.length > 0}
+          aria-controls="workspace-command-results"
+          aria-activedescendant={activeOptionId}
+          placeholder="Search commands"
+        />
+        <button type="button" className="secondary-action" onClick={close}>
+          Close
+        </button>
+      </div>
+      <div
+        id="workspace-command-results"
+        className="command-palette-list"
+        role="listbox"
+        aria-label="Commands"
+        hidden={visibleCommands.length === 0}
       >
-        <div className="command-palette-search">
-          <Search size={18} aria-hidden="true" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActiveIndex(0);
-            }}
-            onKeyDown={handleKeyDown}
-            aria-label="Search commands"
-            placeholder="Search commands"
-          />
-        </div>
-        <div className="command-palette-list" role="listbox" aria-label="Commands">
-          {visibleCommands.map((command, index) => (
-            <button
-              key={command.id}
-              type="button"
-              role="option"
-              aria-selected={index === activeIndex}
-              className={index === activeIndex ? 'is-active' : ''}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => executeCommand(command)}
-            >
-              {command.label}
-            </button>
-          ))}
-          {visibleCommands.length === 0 ? <p>No commands found</p> : null}
-        </div>
-      </section>
-    </div>
+        {visibleCommands.map((command, index) => (
+          <div
+            key={command.id}
+            id={optionId(command.id)}
+            role="option"
+            aria-selected={index === activeIndex}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => executeCommand(command)}
+          >
+            {command.label}
+          </div>
+        ))}
+      </div>
+      <p className={visibleCommands.length ? 'sr-only' : 'command-palette-empty'} role="status">
+        {visibleCommands.length === 0 ? 'No commands found' : ''}
+      </p>
+    </>
   );
 }

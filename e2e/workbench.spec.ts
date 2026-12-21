@@ -147,7 +147,9 @@ test('supports table editing, selection, sorting and sync inspection on desktop'
   await expect(page.getByText('1 selected')).toBeVisible();
 
   await page.getByRole('gridcell', { name: 'Jon' }).dblclick();
-  await page.getByLabel('Edit cell').fill('E2E Owner');
+  await page
+    .getByRole('textbox', { name: 'Edit Owner for Revenue cockpit dashboard' })
+    .fill('E2E Owner');
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('gridcell', { name: 'E2E Owner' })).toBeVisible();
@@ -192,12 +194,18 @@ test('syncs a pending edit, simulates a conflict and resolves it on desktop', as
   await openWorkbench(page);
 
   await page.getByRole('gridcell', { name: 'Maya' }).dblclick();
-  await page.getByLabel('Edit cell').fill('E2E Sync Owner');
+  await page
+    .getByRole('textbox', { name: 'Edit Owner for Analytics warehouse migration' })
+    .fill('E2E Sync Owner');
   await page.keyboard.press('Enter');
 
   await expect(page.getByLabel('1 pending operations')).toBeVisible();
-  await page.getByRole('button', { name: 'Sync' }).click();
+  const sync = page.getByRole('button', { name: 'Sync', exact: true });
+  await sync.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByLabel('0 pending operations')).toBeVisible();
+  await expect(sync).toBeFocused();
+  await expect(sync).toBeDisabled();
   await expect(page.getByLabel('Operation log')).toContainText('acknowledged');
 
   await page.getByRole('button', { name: 'Conflict' }).click();
@@ -205,6 +213,7 @@ test('syncs a pending edit, simulates a conflict and resolves it on desktop', as
   await expect(page.getByLabel('Conflicts')).toContainText('Remote collaborator value');
   await page.getByRole('button', { name: 'Remote' }).click();
   await expect(page.getByLabel('Conflicts')).toContainText('No open conflicts');
+  await expect(page.getByRole('button', { name: 'Conflict', exact: true })).toBeFocused();
 });
 
 test('keeps the mobile shell usable without page-level horizontal overflow', async ({

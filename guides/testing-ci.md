@@ -57,7 +57,8 @@ Playwright covers behavior that jsdom cannot validate reliably:
 - Real inline edit, operation log, sync and conflict flows.
 - Command-palette keyboard interaction and focus.
 - Public resource link targets and mobile horizontal overflow.
-- Axe checks for supported WCAG 2.0 and 2.1 A/AA rules on the light table, dark kanban, open command palette and dark User Guide in desktop Chromium. These supplement keyboard and focus tests and do not establish WCAG conformance.
+- Axe checks for supported WCAG 2.0, 2.1 and 2.2 A/AA rules. The installed axe-core exposes `target-size` under `wcag22aa`. Representative states include the light table, dark Kanban and Calendar, the palette with and without results, inline editing, pending sync, an open conflict, and the authored Guide. A 320 CSS pixel test also exercises the palette and click/tap Kanban moves.
+- Browser behavior tests cover grid entry and exit, header controls, edit focus, pointer cancellation, modal focus and the same-task Kanban Escape regression.
 
 Keep E2E tests focused on user-visible integration. Domain permutations, error branches and pure projection logic belong in Vitest.
 
@@ -72,6 +73,24 @@ Keep E2E tests focused on user-visible integration. Domain permutations, error b
 - Keep the browser matrix pragmatic: Chromium desktop and Chromium mobile emulation.
 
 Playwright writes ignored `playwright-report/` and `test-results/` directories. CI uploads the HTML report only when the workflow fails and retains it for seven days.
+
+## Manual accessibility checklist
+
+Use the Pages build at its configured base path. Start with a fresh browser session and repeat the keyboard and contrast checks in light and dark themes. Axe coverage is limited to the rules and states it can measure.
+
+1. With only the keyboard, use the skip link and Tab through the workbench. Check the focus indicator at grid boundaries, when scrolling cells into view, and after sorting, reordering, editing and resolving a conflict.
+2. With VoiceOver and Safari or NVDA and Firefox, verify landmark and heading navigation in the workspace and Guide. Check that the selected tab, grid headers, cells, row selection and editor names are announced with context.
+3. Open the palette from a cell. Check that background controls are absent from screen-reader navigation, combobox options and no-results feedback are announced, and closing or switching views restores focus predictably.
+4. Move a Kanban card with the destination picker and verify the move announcement and focus on the relocated card. Start a keyboard drag and cancel with Escape. Check pending sync and conflict announcements, including recovery after a sync error.
+5. Check browser zoom at 200% and 400%, text-only enlargement to 200% where supported, and the WCAG text-spacing overrides of line height 1.5, paragraph spacing 2, letter spacing 0.12em and word spacing 0.16em. Exercise the palette, grid controls and Guide links at narrow widths. Table scrolling should stay inside the table region.
+6. In Windows High Contrast or another forced-colors environment and with reduced motion enabled, verify visible focus and selected, pending and drop-target states. Repeat the move and close actions on a physical touch device, including scrolling past drag handles without accidentally activating a move.
+7. Open the generated TypeDoc and coverage links from both authored pages. Check keyboard navigation, zoom and layout independently because their markup is generated.
+
+To repeat the browser accessibility regressions without retries:
+
+```bash
+npm run test:e2e -- e2e/accessibility.spec.ts --repeat-each=3 --retries=0
+```
 
 ## TypeDoc
 

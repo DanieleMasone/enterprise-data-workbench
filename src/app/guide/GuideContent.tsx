@@ -104,7 +104,7 @@ export function GuideContent() {
         <ol>
           <li>Double-click a cell, or select it and press Enter.</li>
           <li>Change the value in the inline editor.</li>
-          <li>Press Enter to commit or Escape to cancel.</li>
+          <li>Press Enter to commit or Escape to cancel. Tab commits and exits the grid.</li>
         </ol>
         <p>
           A changed value creates a pending <code>cell.update</code> operation. Committing the
@@ -113,17 +113,23 @@ export function GuideContent() {
 
         <h3>Selection model</h3>
         <p>
-          Cell selection drives keyboard movement, editing and conflict simulation. Row checkboxes
-          maintain a separate multi-row selection and never edit data.
+          Tab enters the grid at its last focused position. Use arrow keys to reach cells, column
+          headers and row checkboxes. Press Space on a checkbox to select that row. The focused data
+          cell is the target for editing and conflict simulation.
         </p>
 
         <h3>Sorting and columns</h3>
         <ul>
-          <li>Activate a column label to cycle ascending, descending and unsorted states.</li>
           <li>
-            Drag a resize handle; one resize operation is committed when the pointer is released.
+            From a column header, press Enter or F2 to focus its controls. Use Tab among the
+            controls, and press Escape to return to the header.
           </li>
+          <li>Activate the sort button to cycle ascending, descending and unsorted states.</li>
           <li>Use the left and right header actions to reorder a column.</li>
+          <li>
+            Use Widen and Narrow to resize in steps, or drag the resize handle and release to apply
+            the new width.
+          </li>
         </ul>
       </GuideSection>
 
@@ -135,7 +141,10 @@ export function GuideContent() {
       >
         <ul>
           <li>Use the card's drag handle to move it into another status column.</li>
-          <li>Choose the labeled Move action as an alternative to dragging.</li>
+          <li>
+            Choose a destination from Move to…, then activate Move. Focus returns to the destination
+            control on the moved card.
+          </li>
           <li>Read title, owner and due date directly from each card.</li>
           <li>Return to Table to inspect the updated status and pending operation.</li>
         </ul>
@@ -153,8 +162,8 @@ export function GuideContent() {
       >
         <p>
           Each date section shows its record count, while each item shows title, owner and status.
-          Records without a usable date appear in an Unscheduled group. Edit dates in Table and
-          return to Calendar to see the projection update.
+          Records without a date appear in an Unscheduled group. Edit dates in Table and return to
+          Calendar to see the projection update.
         </p>
       </GuideSection>
 
@@ -174,9 +183,11 @@ export function GuideContent() {
             </thead>
             <tbody>
               <Shortcut keys="Arrow keys" action="Move the selected grid cell" />
-              <Shortcut keys="Enter" action="Start editing or commit the draft" />
+              <Shortcut keys="Enter" action="Edit or commit a cell, or enter header controls" />
+              <Shortcut keys="Home / End" action="Go to the first or last item in the grid row" />
+              <Shortcut keys="Ctrl+Home / Ctrl+End" action="Go to the first or last grid item" />
               <Shortcut keys="Escape" action="Cancel editing or close the command palette" />
-              <Shortcut keys="Tab / Shift+Tab" action="Move horizontally through grid cells" />
+              <Shortcut keys="Tab / Shift+Tab" action="Enter or leave the grid" />
               <Shortcut keys="Ctrl/Cmd K" action="Open the command palette" />
               <Shortcut keys="Ctrl/Cmd S" action="Flush pending operations" />
             </tbody>
@@ -186,8 +197,9 @@ export function GuideContent() {
         <h3>Command Palette</h3>
         <p>
           Open the palette from the header or with Ctrl/Cmd K. Type to filter, use Up and Down to
-          change the active option, Enter to run it and Escape to close. Commands switch views, sync
-          pending work and simulate a conflict on the selected cell.
+          change the active option, and Enter to run it. Choose Close or press Escape to dismiss the
+          palette. If a command switches away from your previous control, focus moves to the new
+          view tab.
         </p>
       </GuideSection>
 
@@ -254,9 +266,8 @@ export function GuideContent() {
           <li>The first visit respects the operating-system color preference.</li>
           <li>The header theme control persists an explicit choice in local storage.</li>
           <li>View tabs expose selection and support arrow, Home and End navigation.</li>
-          <li>The grid preserves visible focus while selection and editing move.</li>
-          <li>The command palette uses dialog and option semantics with managed focus.</li>
-          <li>Sync and conflict changes are announced through a polite live region.</li>
+          <li>Use the first Tab stop to skip directly to the workbench or the guide content.</li>
+          <li>Kanban moves and sync state are announced through status messages.</li>
           <li>Reduced-motion preferences suppress non-essential transitions.</li>
         </ul>
       </GuideSection>

@@ -1,28 +1,26 @@
 import { Activity, ArrowLeft, ExternalLink, FileText, GitBranch } from 'lucide-react';
 import { useEffect } from 'react';
+import { projectLinks } from '../projectLinks';
 import { usePersistedTheme } from '../theme';
 import { SiteHeader, ThemeToggle } from '../ui';
 import { GuideContent, guideNavigation } from './GuideContent';
 
-const repositoryUrl = 'https://github.com/danielemasone/enterprise-data-workbench';
-const pagesBasePath = import.meta.env.BASE_URL;
-
 const guideResources = [
   {
     label: 'API documentation',
-    href: `${pagesBasePath}docs/`,
+    href: projectLinks.docs,
     icon: FileText,
     external: false,
   },
   {
     label: 'Coverage report',
-    href: `${pagesBasePath}coverage/`,
+    href: projectLinks.coverage,
     icon: Activity,
     external: false,
   },
   {
     label: 'GitHub repository',
-    href: repositoryUrl,
+    href: projectLinks.repository,
     icon: GitBranch,
     external: true,
   },
@@ -43,7 +41,7 @@ export function UserGuidePage() {
         subtitle="Product workflows, local-first mechanics and accessibility"
         actions={
           <>
-            <a className="header-link" href={pagesBasePath}>
+            <a className="header-link" href={projectLinks.workbench}>
               <ArrowLeft size={16} aria-hidden="true" />
               Workbench
             </a>
@@ -55,7 +53,7 @@ export function UserGuidePage() {
         }
       />
 
-      <main id="guide-content" className="guide-main">
+      <main id="guide-content" tabIndex={-1} className="guide-main">
         <section className="guide-hero" aria-labelledby="guide-title">
           <div>
             <span className="eyebrow">Published product documentation</span>

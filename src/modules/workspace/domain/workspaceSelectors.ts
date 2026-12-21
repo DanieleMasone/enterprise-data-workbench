@@ -29,6 +29,11 @@ export function getCellValue(record: WorkbenchRecord, fieldId: FieldId): FieldVa
   return record.cells[fieldId] ?? null;
 }
 
+/** Returns the record label used by views and their accessible controls. */
+export function getRecordTitle(record: WorkbenchRecord): string {
+  return formatFieldValue(getCellValue(record, 'title')).trim() || 'Untitled record';
+}
+
 /** Converts raw editor text to the field's domain value. */
 export function parseFieldValue(field: WorkspaceField, value: string): FieldValue {
   const trimmed = value.trim();

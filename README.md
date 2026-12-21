@@ -17,7 +17,7 @@ Enterprise Data Workbench is a portfolio-grade React, TypeScript and Vite applic
 - Explicit `WorkspaceOperation` log for optimistic edits, layout changes and kanban moves.
 - Dexie persistence and injected service boundaries that remain testable without a browser database.
 - Mock sync plus field-level reconciliation with visible local and remote conflict resolution.
-- Keyboard-first grid, accessible view tabs, command palette and persisted light/dark theme.
+- Keyboard navigation through the grid, accessible view tabs and command palette, and click or tap alternatives to dragging.
 - Vitest, Testing Library, Playwright, TypeDoc and GitHub Pages integrated into one CI pipeline.
 
 ## Feature Summary
@@ -58,7 +58,7 @@ The full runtime model, domain terminology and extension rules are documented in
 
 ## Testing And Delivery
 
-Vitest and Testing Library cover domain, state and component behavior. Playwright validates production-preview flows in desktop and mobile Chromium, with targeted axe accessibility scans. On `main`, GitHub Actions verifies and deploys the assembled Vite app, User Guide, TypeDoc and coverage artifact to GitHub Pages.
+Vitest and Testing Library cover domain, state and component behavior. Playwright validates production-preview flows in desktop and mobile Chromium, with targeted axe accessibility scans for supported WCAG 2.2 A/AA rules. Browser tests and scans are part of accessibility verification. See the [manual checklist](guides/testing-ci.md#manual-accessibility-checklist) for assistive-technology and browser-preference checks. On `main`, GitHub Actions verifies and deploys the assembled Vite app, User Guide, TypeDoc and coverage artifact to GitHub Pages.
 
 See [Testing and CI](guides/testing-ci.md) for test boundaries, thresholds, CI steps and report publishing.
 

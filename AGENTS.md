@@ -52,7 +52,7 @@ Operational guidance for future AI coding agents maintaining Enterprise Data Wor
 - Cover portfolio-shell behavior when adding visible showcase sections, theme controls or architecture/help panels.
 - Use Playwright for integrated browser behavior: production preview smoke, desktop/mobile layout, keyboard command palette, persisted theme, real tab switching, sync/conflict flows and stable public links.
 - Keep Playwright lean. Do not duplicate domain permutations already covered by Vitest.
-- Keep axe scans focused on representative rendered states. Fix legitimate violations and preserve keyboard and focus assertions.
+- Keep axe scans focused on representative rendered states. Fix legitimate violations and preserve keyboard and focus assertions. Use the manual accessibility checklist in `guides/testing-ci.md` for assistive technology and browser preferences.
 - Avoid E2E flakes: prefer role/label locators, deterministic seeded data, no external navigation, no fixed sleeps and no assertions that depend on animation timing.
 - Keep coverage thresholds meaningful; do not add snapshot-only tests to inflate coverage.
 

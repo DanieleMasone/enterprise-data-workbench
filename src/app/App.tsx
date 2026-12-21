@@ -24,6 +24,7 @@ import {
   SiteHeader,
   ThemeToggle,
   ViewTabs,
+  viewTabs,
 } from './ui';
 
 /** Root application shell for the enterprise data workbench. */
@@ -59,6 +60,9 @@ export function WorkspaceApplication() {
     () => setCommandPaletteOpen(true),
     [setCommandPaletteOpen],
   );
+  const restorePaletteFallback = useCallback(() => {
+    document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  }, []);
   const syncNow = useCallback(() => {
     void flushSync();
   }, [flushSync]);
@@ -68,6 +72,7 @@ export function WorkspaceApplication() {
   }, [hydrate]);
 
   useKeyboardShortcuts({
+    enabled: hydrated && !commandPaletteOpen,
     onCommandPalette: openCommandPalette,
     onSync: syncNow,
   });
@@ -83,6 +88,9 @@ export function WorkspaceApplication() {
 
   return (
     <div className="app-shell" data-theme={theme}>
+      <a className="skip-link" href="#workbench-title">
+        Skip to workbench
+      </a>
       <SiteHeader
         subtitle="Local-first operations with visible sync and reconciliation"
         actions={
@@ -99,7 +107,7 @@ export function WorkspaceApplication() {
               className="command-button"
               onClick={openCommandPalette}
               aria-label="Open command palette"
-              aria-expanded={commandPaletteOpen}
+              aria-haspopup="dialog"
               aria-controls="workspace-command-palette"
             >
               <Command size={16} aria-hidden="true" />
@@ -126,7 +134,7 @@ export function WorkspaceApplication() {
         <ResourceLinkGrid />
       </main>
 
-      <CommandPalette />
+      <CommandPalette restoreFallback={restorePaletteFallback} />
     </div>
   );
 }
@@ -141,6 +149,7 @@ function WorkbenchDemo({ activeView, setActiveView }: WorkbenchDemoProps) {
     <section className="workbench-section" aria-labelledby="workbench-title">
       <SectionHeader
         id="workbench-title"
+        focusTarget
         eyebrow="Interactive demo"
         icon={LayoutGrid}
         title="Data-heavy workbench"
@@ -151,17 +160,21 @@ function WorkbenchDemo({ activeView, setActiveView }: WorkbenchDemoProps) {
       <PresenceLayer />
 
       <div className="workspace-layout">
-        <div
-          id={`workspace-panel-${activeView}`}
-          className="workspace-main"
-          role="tabpanel"
-          aria-labelledby={`workspace-tab-${activeView}`}
-          tabIndex={0}
-        >
-          {activeView === 'table' ? <DataGrid /> : null}
-          {activeView === 'kanban' ? <KanbanView /> : null}
-          {activeView === 'calendar' ? <CalendarView /> : null}
-        </div>
+        {viewTabs.map(({ id }) => (
+          <div
+            key={id}
+            id={`workspace-panel-${id}`}
+            className="workspace-main"
+            role="tabpanel"
+            aria-labelledby={`workspace-tab-${id}`}
+            hidden={activeView !== id}
+            tabIndex={activeView === id ? 0 : undefined}
+          >
+            {activeView === id && id === 'table' ? <DataGrid /> : null}
+            {activeView === id && id === 'kanban' ? <KanbanView /> : null}
+            {activeView === id && id === 'calendar' ? <CalendarView /> : null}
+          </div>
+        ))}
         <SyncInspector />
       </div>
     </section>

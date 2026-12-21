@@ -67,6 +67,8 @@ export interface WorkspaceActions {
   readonly setSort: (fieldId: FieldId) => void;
   readonly moveRecordToStatus: (recordId: RecordId, nextStatus: FieldValue) => Promise<void>;
   readonly flushSync: () => Promise<void>;
+  /** Injects the demo conflict for the currently selected cell. */
+  readonly simulateSelectedCellConflict: () => void;
   readonly simulateRemoteConflict: (
     recordId: RecordId,
     fieldId: FieldId,
