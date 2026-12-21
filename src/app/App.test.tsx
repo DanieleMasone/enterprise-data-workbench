@@ -165,7 +165,7 @@ describe('workspace application shell', () => {
     expect(window.localStorage.getItem('enterprise-data-workbench-theme')).toBe('dark');
   });
 
-  it('announces command palette expanded state from the trigger', async () => {
+  it('connects the command palette trigger to its dialog', async () => {
     const user = userEvent.setup();
     const { store } = createTestWorkspaceStore();
 
@@ -177,11 +177,12 @@ describe('workspace application shell', () => {
 
     await screen.findByRole('heading', { name: /enterprise data workbench/i });
     const trigger = screen.getByRole('button', { name: /open command palette/i });
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(trigger).toHaveAttribute('aria-controls', 'workspace-command-palette');
 
     await user.click(trigger);
 
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('combobox', { name: 'Search commands' })).toHaveFocus();
     expect(screen.getByRole('dialog', { name: /command palette/i })).toHaveAttribute(
       'id',
       'workspace-command-palette',

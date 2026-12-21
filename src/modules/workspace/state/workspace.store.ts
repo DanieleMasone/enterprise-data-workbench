@@ -107,9 +107,7 @@ export function createWorkspaceStore(
           commandPaletteOpen: false,
           sync: {
             ...workspace.sync,
-            pendingCount: workspace.operationLog.filter(
-              (operation) => operation.status === 'pending',
-            ).length,
+            pendingCount: countPendingOperations(workspace.operationLog),
           },
           presence: createPresence(workspace, dependencies.now()),
           hydrated: true,
@@ -284,6 +282,9 @@ export function createWorkspaceStore(
 
       flushSync: async () => {
         const state = get();
+        if (state.sync.mode === 'syncing') {
+          return;
+        }
         const pendingOperations = state.operationLog.filter(
           (operation) => operation.status === 'pending',
         );
@@ -314,6 +315,12 @@ export function createWorkspaceStore(
             },
           }));
         }
+      },
+
+      simulateSelectedCellConflict: () => {
+        const { selection, simulateRemoteConflict } = get();
+        const { recordId, fieldId } = selection.selectedCell;
+        simulateRemoteConflict(recordId, fieldId, 'Remote collaborator value');
       },
 
       simulateRemoteConflict: (recordId, fieldId, remoteValue) => {

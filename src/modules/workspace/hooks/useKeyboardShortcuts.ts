@@ -20,7 +20,22 @@ export function useKeyboardShortcuts({
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       const isModifierShortcut = event.metaKey || event.ctrlKey;
-      if (!isModifierShortcut) {
+      const target = event.target;
+      const isEditing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.matches('input:not([type="checkbox"]), textarea, select'));
+      const isDragging =
+        target instanceof Element &&
+        target.matches('[aria-roledescription="draggable"][aria-pressed="true"]');
+      if (
+        !isModifierShortcut ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        isEditing ||
+        isDragging
+      ) {
         return;
       }
 

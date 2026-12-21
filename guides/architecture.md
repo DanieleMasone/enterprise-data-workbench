@@ -101,15 +101,21 @@ Transient portfolio state stays outside the workspace. The light/dark preference
 
 ### Table
 
-`DataGrid` reads fields, field order, records, selection, editing and sort from the store. UI handlers call commands such as `selectCell`, `commitEditing`, `resizeColumn`, `reorderColumn` and `setSort`.
+`DataGrid` reads field layout, selection, editing and sort from the store. Its roving focus follows the rendered grid, including headers and row checkboxes. `ColumnHeader` owns the temporary resize preview and pointer capture. The grid writes selection, edits and layout through workspace commands.
+
+`useSortedWorkspaceRecords` gives all three views a consistent record projection. The store still owns sort state, and `sortRecords` remains the pure domain implementation.
 
 ### Kanban
 
-`KanbanView` groups the shared records by the configured status field. Drag-and-drop and the accessible card action both call `moveRecordToStatus`; neither writes to a kanban-specific cache.
+`KanbanView` groups the shared records by the configured status field. Dragging and the destination picker both call `moveRecordToStatus`. Completing a picker move restores focus to the card in the destination column. The board keeps its isolated keyboard-sensor workaround for same-task Escape cancellation.
 
 ### Calendar
 
 `CalendarView` sorts the shared records and groups them by `dueDate`. It is a read-only projection, so edits remain owned by the table command surface.
+
+### Shell and commands
+
+The shell keeps one panel ID for each view tab and mounts only the active view's content. The Command Palette uses a native modal dialog for background inertness and an editable combobox for result navigation. If a view command removes the opener, the shell restores focus to the selected tab. The palette and inspector both use `simulateSelectedCellConflict` to capture the same current selection and demo value.
 
 ## Command And Operation Flow
 

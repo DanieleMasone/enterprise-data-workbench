@@ -1,13 +1,11 @@
 import { CalendarDays } from 'lucide-react';
 import { useMemo } from 'react';
-import { formatFieldValue, getCellValue, groupRecordsByDate, sortRecords } from '../../domain';
-import { useWorkspaceSelector } from '../../state';
+import { formatFieldValue, getCellValue, getRecordTitle, groupRecordsByDate } from '../../domain';
+import { useSortedWorkspaceRecords } from '../../hooks/useSortedWorkspaceRecords';
 
 /** Calendar projection that groups the shared records by their due date field. */
 export function CalendarView() {
-  const records = useWorkspaceSelector((store) => store.records);
-  const sort = useWorkspaceSelector((store) => store.sort);
-  const sortedRecords = useMemo(() => sortRecords(records, sort), [records, sort]);
+  const sortedRecords = useSortedWorkspaceRecords();
   const groups = useMemo(() => groupRecordsByDate(sortedRecords, 'dueDate'), [sortedRecords]);
   const sortedDates = Object.keys(groups).sort();
 
@@ -30,7 +28,7 @@ export function CalendarView() {
             <div className="calendar-items">
               {(groups[date] ?? []).map((record) => (
                 <article key={record.id} className="calendar-item">
-                  <h3>{formatFieldValue(getCellValue(record, 'title'))}</h3>
+                  <h3>{getRecordTitle(record)}</h3>
                   <p>
                     {formatFieldValue(getCellValue(record, 'owner'))} -{' '}
                     {formatFieldValue(getCellValue(record, 'status'))}

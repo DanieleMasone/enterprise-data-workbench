@@ -1,36 +1,29 @@
-import {
-  ArrowDownAZ,
-  ArrowUpZA,
-  ChevronLeft,
-  ChevronRight,
-  GripVertical,
-  Pencil,
-  TriangleAlert,
-} from 'lucide-react';
-import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Pencil, TriangleAlert } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { ColumnHeader } from './ColumnHeader';
+import { ValuePill } from '../ValuePill';
 import {
   formatFieldValue,
   getCellValue,
+  getRecordTitle,
   getOpenConflictsForCell,
   getOrderedFields,
   getPendingOperationsForCell,
-  sortRecords,
 } from '../../domain';
 import type { FieldValue, WorkspaceField } from '../../model';
+import { useSortedWorkspaceRecords } from '../../hooks/useSortedWorkspaceRecords';
 import { useWorkspaceSelector } from '../../state';
 
 /** Dense table grid with inline editing, layout controls, selection, sorting, and keyboard navigation. */
 export function DataGrid() {
   const fields = useWorkspaceSelector((store) => store.fields);
   const fieldOrder = useWorkspaceSelector((store) => store.fieldOrder);
-  const records = useWorkspaceSelector((store) => store.records);
   const sort = useWorkspaceSelector((store) => store.sort);
   const selection = useWorkspaceSelector((store) => store.selection);
   const editingCell = useWorkspaceSelector((store) => store.editingCell);
   const conflicts = useWorkspaceSelector((store) => store.conflicts);
   const operationLog = useWorkspaceSelector((store) => store.operationLog);
   const selectCell = useWorkspaceSelector((store) => store.selectCell);
-  const moveSelection = useWorkspaceSelector((store) => store.moveSelection);
   const startEditing = useWorkspaceSelector((store) => store.startEditing);
   const updateEditingDraft = useWorkspaceSelector((store) => store.updateEditingDraft);
   const cancelEditing = useWorkspaceSelector((store) => store.cancelEditing);
@@ -39,58 +32,73 @@ export function DataGrid() {
   const setSort = useWorkspaceSelector((store) => store.setSort);
   const resizeColumn = useWorkspaceSelector((store) => store.resizeColumn);
   const reorderColumn = useWorkspaceSelector((store) => store.reorderColumn);
-  const [draftWidths, setDraftWidths] = useState<Readonly<Record<string, number>>>({});
+  const [auxiliaryStop, setAuxiliaryStop] = useState<string | null>(null);
+  const restoreCell = useRef<HTMLTableCellElement | null>(null);
 
   const orderedFields = useMemo(
     () => getOrderedFields({ fields, fieldOrder }),
     [fields, fieldOrder],
   );
-  const sortedRecords = useMemo(() => sortRecords(records, sort), [records, sort]);
+  const sortedRecords = useSortedWorkspaceRecords();
 
-  useEffect(() => {
-    if (editingCell) {
+  useLayoutEffect(() => {
+    if (!editingCell && restoreCell.current) {
+      restoreCell.current.focus();
+      restoreCell.current = null;
+    }
+  }, [editingCell]);
+
+  const handleGridKeyDown = (event: KeyboardEvent<HTMLTableElement>): void => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || event.altKey || event.metaKey) {
+      return;
+    }
+    const cell = target.closest('td, th');
+    if (!(cell instanceof HTMLTableCellElement) || !target.matches('[data-grid-focus]')) {
       return;
     }
 
-    const target = document.querySelector<HTMLElement>(
-      `[data-cell-id="${selection.selectedCell.recordId}:${selection.selectedCell.fieldId}"]`,
-    );
-    target?.focus();
-  }, [editingCell, selection.selectedCell]);
-
-  const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (editingCell) {
+    if (cell.dataset.cellId && (event.key === 'Enter' || event.key === 'F2')) {
+      event.preventDefault();
+      startEditing();
       return;
     }
 
+    const grid = event.currentTarget;
+    const row = cell.parentElement;
+    if (!(row instanceof HTMLTableRowElement)) return;
+    let nextRow = row.rowIndex;
+    let nextColumn = cell.cellIndex;
     switch (event.key) {
       case 'ArrowDown':
-        event.preventDefault();
-        moveSelection(1, 0);
+        nextRow++;
         break;
       case 'ArrowUp':
-        event.preventDefault();
-        moveSelection(-1, 0);
+        nextRow--;
         break;
       case 'ArrowRight':
-        event.preventDefault();
-        moveSelection(0, 1);
+        nextColumn++;
         break;
       case 'ArrowLeft':
-        event.preventDefault();
-        moveSelection(0, -1);
+        nextColumn--;
         break;
-      case 'Enter':
-        event.preventDefault();
-        startEditing();
+      case 'Home':
+        nextColumn = 0;
+        if (event.ctrlKey) nextRow = 0;
         break;
-      case 'Tab':
-        event.preventDefault();
-        moveSelection(0, event.shiftKey ? -1 : 1);
+      case 'End':
+        nextColumn = row.cells.length - 1;
+        if (event.ctrlKey) nextRow = grid.rows.length - 1;
         break;
       default:
-        break;
+        return;
     }
+    event.preventDefault();
+    const nextCell = grid.rows[nextRow]?.cells[nextColumn];
+    const nextTarget = nextCell?.matches('[data-grid-focus]')
+      ? nextCell
+      : nextCell?.querySelector<HTMLElement>('[data-grid-focus]');
+    nextTarget?.focus();
   };
 
   const moveColumnLeft = (field: WorkspaceField): void => {
@@ -107,51 +115,6 @@ export function DataGrid() {
     if (next) {
       void reorderColumn(next.id, field.id);
     }
-  };
-
-  const beginColumnResize = (
-    event: PointerEvent<HTMLButtonElement>,
-    field: WorkspaceField,
-  ): void => {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = draftWidths[field.id] ?? field.width;
-
-    const handleMove = (moveEvent: globalThis.PointerEvent): void => {
-      setDraftWidths((current) => ({
-        ...current,
-        [field.id]: Math.max(field.minWidth, startWidth + moveEvent.clientX - startX),
-      }));
-    };
-
-    const handleUp = (upEvent: globalThis.PointerEvent): void => {
-      const nextWidth = Math.max(field.minWidth, startWidth + upEvent.clientX - startX);
-      setDraftWidths((current) => {
-        const next = { ...current };
-        delete next[field.id];
-        return next;
-      });
-      void resizeColumn(field.id, nextWidth);
-      document.removeEventListener('pointermove', handleMove);
-      document.removeEventListener('pointerup', handleUp);
-    };
-
-    document.addEventListener('pointermove', handleMove);
-    document.addEventListener('pointerup', handleUp);
-  };
-
-  const handleColumnResizeKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    field: WorkspaceField,
-  ): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    const direction = event.key === 'ArrowLeft' ? -1 : 1;
-    void resizeColumn(field.id, field.width + direction * 16);
   };
 
   return (
@@ -172,93 +135,51 @@ export function DataGrid() {
         </div>
       ) : null}
 
-      <div className="data-grid-shell" onKeyDown={handleGridKeyDown}>
-        <table className="data-grid" role="grid" aria-rowcount={sortedRecords.length}>
+      <p className="sr-only" id="workspace-grid-keys">
+        Use arrow keys to navigate, Enter to edit or open column controls, and Tab to leave the
+        grid.
+      </p>
+      <div className="data-grid-shell">
+        <table
+          className="data-grid"
+          role="grid"
+          aria-label="Workspace records"
+          aria-describedby="workspace-grid-keys"
+          aria-multiselectable="true"
+          onKeyDown={handleGridKeyDown}
+        >
           <thead>
             <tr>
-              <th className="row-selector-header" scope="col" aria-label="Row selection" />
-              {orderedFields.map((field, fieldIndex) => {
-                const width = draftWidths[field.id] ?? field.width;
-                const isSorted = sort?.fieldId === field.id;
-                const isFirstColumn = fieldIndex === 0;
-                const isLastColumn = fieldIndex === orderedFields.length - 1;
-
-                return (
-                  <th
-                    key={field.id}
-                    scope="col"
-                    aria-sort={
-                      isSorted ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'
-                    }
-                    style={{ width, minWidth: field.minWidth }}
-                  >
-                    <div className="column-header">
-                      <button
-                        type="button"
-                        className="column-title"
-                        onClick={() => setSort(field.id)}
-                        aria-label={`Sort by ${field.label}`}
-                        title={`Sort by ${field.label}`}
-                      >
-                        <span>{field.label}</span>
-                        {isSorted && sort.direction === 'asc' ? (
-                          <ArrowDownAZ size={15} aria-hidden="true" />
-                        ) : (
-                          <ArrowUpZA size={15} aria-hidden="true" />
-                        )}
-                      </button>
-                      <div className="column-actions" aria-label={`${field.label} column controls`}>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          onClick={() => moveColumnLeft(field)}
-                          aria-label={
-                            isFirstColumn
-                              ? `${field.label} is already the first column`
-                              : `Move ${field.label} left`
-                          }
-                          title={
-                            isFirstColumn
-                              ? `${field.label} is already the first column`
-                              : `Move ${field.label} left`
-                          }
-                          disabled={isFirstColumn}
-                        >
-                          <ChevronLeft size={15} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          onClick={() => moveColumnRight(field)}
-                          aria-label={
-                            isLastColumn
-                              ? `${field.label} is already the last column`
-                              : `Move ${field.label} right`
-                          }
-                          title={
-                            isLastColumn
-                              ? `${field.label} is already the last column`
-                              : `Move ${field.label} right`
-                          }
-                          disabled={isLastColumn}
-                        >
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="resize-handle"
-                          onPointerDown={(event) => beginColumnResize(event, field)}
-                          onKeyDown={(event) => handleColumnResizeKeyDown(event, field)}
-                          aria-label={`Resize ${field.label} with arrow keys`}
-                          title={`Drag or use arrow keys to resize ${field.label}`}
-                        >
-                          <GripVertical size={14} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  </th>
-                );
-              })}
+              <th
+                className="row-selector-header"
+                scope="col"
+                aria-label="Row selection"
+                data-grid-focus=""
+                tabIndex={
+                  auxiliaryStop === 'row-selection' ||
+                  (auxiliaryStop === null && sortedRecords.length === 0)
+                    ? 0
+                    : -1
+                }
+                onFocus={() => setAuxiliaryStop('row-selection')}
+              />
+              {orderedFields.map((field, fieldIndex) => (
+                <ColumnHeader
+                  key={field.id}
+                  field={field}
+                  tabStop={auxiliaryStop === `header:${field.id}`}
+                  sortDirection={sort?.fieldId === field.id ? sort.direction : undefined}
+                  canMoveLeft={fieldIndex > 0}
+                  canMoveRight={fieldIndex < orderedFields.length - 1}
+                  onFocus={() => setAuxiliaryStop(`header:${field.id}`)}
+                  onSort={() => setSort(field.id)}
+                  onMoveLeft={() => moveColumnLeft(field)}
+                  onMoveRight={() => moveColumnRight(field)}
+                  onResize={(width) => {
+                    void resizeColumn(field.id, width);
+                  }}
+                />
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -267,10 +188,13 @@ export function DataGrid() {
 
               return (
                 <tr key={record.id} aria-selected={isSelectedRecord}>
-                  <td className="row-selector-cell">
+                  <td role="gridcell" className="row-selector-cell">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${formatFieldValue(getCellValue(record, 'title'))}`}
+                      data-grid-focus=""
+                      tabIndex={auxiliaryStop === `row:${record.id}` ? 0 : -1}
+                      onFocus={() => setAuxiliaryStop(`row:${record.id}`)}
+                      aria-label={`Select ${getRecordTitle(record)}`}
                       checked={isSelectedRecord}
                       onChange={() => toggleRecordSelection(record.id)}
                     />
@@ -290,7 +214,8 @@ export function DataGrid() {
                       <td
                         key={field.id}
                         role="gridcell"
-                        tabIndex={selected && !editing ? 0 : -1}
+                        tabIndex={selected && !editing && auxiliaryStop === null ? 0 : -1}
+                        data-grid-focus=""
                         aria-selected={selected}
                         data-cell-id={`${record.id}:${field.id}`}
                         data-testid={`grid-cell-${record.id}-${field.id}`}
@@ -301,29 +226,42 @@ export function DataGrid() {
                         ]
                           .filter(Boolean)
                           .join(' ')}
-                        onFocus={() => selectCell(cell)}
+                        onFocus={(event) => {
+                          if (event.target === event.currentTarget) {
+                            setAuxiliaryStop(null);
+                            selectCell(cell);
+                          }
+                        }}
                         onClick={() => selectCell(cell)}
                         onDoubleClick={() => startEditing(cell)}
                       >
                         {editing ? (
                           <InlineEditor
+                            label={`Edit ${field.label} for ${getRecordTitle(record)}`}
                             value={editingCell.draftValue}
                             onChange={updateEditingDraft}
                             onCommit={() => {
                               void commitEditing();
                             }}
                             onCancel={cancelEditing}
+                            onReturnFocus={(input) => {
+                              restoreCell.current = input.closest('td');
+                            }}
                           />
                         ) : (
                           <CellDisplay field={field} value={value} />
                         )}
                         {pendingOperations.length > 0 ? (
-                          <span className="cell-state-dot" aria-label="Pending operation" />
+                          <>
+                            <span className="cell-state-dot" aria-hidden="true" />
+                            <span className="sr-only">Pending operation</span>
+                          </>
                         ) : null}
                         {openConflicts.length > 0 ? (
                           <TriangleAlert
                             className="cell-conflict-icon"
                             size={15}
+                            role="img"
                             aria-label="Conflict"
                           />
                         ) : null}
@@ -341,28 +279,40 @@ export function DataGrid() {
 }
 
 interface InlineEditorProps {
+  readonly label: string;
+  readonly onReturnFocus: (input: HTMLInputElement) => void;
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly onCommit: () => void;
   readonly onCancel: () => void;
 }
 
-function InlineEditor({ value, onChange, onCommit, onCancel }: InlineEditorProps) {
+function InlineEditor({
+  label,
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+  onReturnFocus,
+}: InlineEditorProps) {
   return (
     <input
       className="cell-editor"
       value={value}
-      aria-label="Edit cell"
+      aria-label={label}
       autoFocus
       onChange={(event) => onChange(event.target.value)}
       onBlur={onCommit}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === 'Tab') {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Enter') {
           event.preventDefault();
+          onReturnFocus(event.currentTarget);
           onCommit();
         }
         if (event.key === 'Escape') {
           event.preventDefault();
+          onReturnFocus(event.currentTarget);
           onCancel();
         }
       }}
@@ -380,7 +330,7 @@ function CellDisplay({ field, value }: CellDisplayProps) {
   const option = field.options?.find((candidate) => candidate.value === formattedValue);
 
   if (option) {
-    return <span className={`value-pill value-pill-${option.tone}`}>{option.label}</span>;
+    return <ValuePill option={option} />;
   }
 
   if (field.type === 'date' && formattedValue) {
